@@ -98,7 +98,6 @@ const SensoryPop: React.FC = () => {
               fontSize: 96,
               color: COLORS.accent,
               lineHeight: 1.0,
-              letterHeight: 1.0,
               letterSpacing: -2,
               display: 'flex',
               alignItems: 'center',
