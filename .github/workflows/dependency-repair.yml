@@ -1,0 +1,29 @@
+name: Dependency repair candidate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: remotion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm audit fix --package-lock-only
+        continue-on-error: true
+      - run: npm ci
+      - run: npm run gen
+      - run: npx tsc --noEmit
+      - run: npm audit --audit-level=high
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-repair-candidate
+          path: |
+            remotion/package.json
+            remotion/package-lock.json
