@@ -23,6 +23,7 @@ import subprocess
 import sys
 import os
 import json
+import re
 
 
 def ffprobe_json(path):
@@ -36,7 +37,7 @@ def ffprobe_json(path):
 def main():
     args = sys.argv[1:]
     if "--standards" in args:
-        print(__doc__.split("Usage:")[1].split("Checks:")[0])
+        print(__doc__.split("Checks:")[1].split("Print:")[0].strip())
         return
     if not args:
         sys.exit("usage: setup_recording.py test.mp4  OR  --standards")
@@ -107,22 +108,21 @@ def main():
 
     # 6. Audio level
     if a:
-        # Extract audio to temp WAV and check peak/RMS via numpy
+        # Stream audio statistics through FFmpeg without temporary files or NumPy.
         try:
-            import numpy as np
-            import wave
-            tmp = path + ".tmp.wav"
-            subprocess.run([
-                "ffmpeg", "-y", "-loglevel", "error",
-                "-i", path, "-ar", "48000", "-ac", "1", "-f", "wav", tmp
-            ], check=True)
-            with wave.open(tmp, "rb") as w:
-                n = w.getnframes()
-                frames = w.readframes(n)
-            os.remove(tmp)
-            a_arr = np.frombuffer(frames, dtype=np.int16).astype(np.float32) / 32768.0
-            peak_db = 20 * np.log10(np.max(np.abs(a_arr)) + 1e-12)
-            rms_db = 20 * np.log10(np.sqrt(np.mean(a_arr * a_arr)) + 1e-12)
+            result = subprocess.run(
+                ["ffmpeg", "-hide_banner", "-nostats", "-i", path,
+                 "-map", "0:a:0", "-vn", "-ac", "1", "-af", "volumedetect",
+                 "-f", "null", "-"],
+                capture_output=True, text=True, check=True
+            )
+            def level(name):
+                match = re.search(r"\b" + name + r":\s*(-?\d+(?:\.\d+)?|-inf) dB", result.stderr)
+                if not match:
+                    raise ValueError("missing audio statistic: " + name)
+                return float(match.group(1))
+            peak_db = level("max_volume")
+            rms_db = level("mean_volume")
 
             if peak_db > -3:
                 checks.append(("FAIL", f"audio peak {peak_db:.1f} dBFS", "clipping! turunkan input gain atau mundur dari mic"))
@@ -140,6 +140,9 @@ def main():
         except Exception as e:
             checks.append(("?", "audio level", f"check failed: {e}"))
 
+    else:
+        checks.append(("FAIL", "audio stream", "recording has no audio"))
+
     # Print
     status_sym = {"PASS": "PASS", "WARN": "WARN", "FAIL": "FAIL", "?": "?"}
     for status, name, note in checks:
@@ -150,7 +153,7 @@ def main():
         print(line)
 
     # Final verdict
-    fails = sum(1 for s, _, _ in checks if s in ("FAIL",))
+    fails = sum(1 for s, _, _ in checks if s in ("FAIL", "?"))
     warns = sum(1 for s, _, _ in checks if s in ("WARN",))
     print()
     if fails == 0 and warns == 0:
@@ -159,7 +162,9 @@ def main():
         print(f"WARN: {warns} warning(s) — bisa lanjut, tapi idealnya diperbaiki dulu.")
     else:
         print(f"FAIL: {fails} failure(s) — fix dulu sebelum produksi.")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
