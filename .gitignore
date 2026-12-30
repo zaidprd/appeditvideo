@@ -80,3 +80,10 @@ Thumbs.db
 MiniMax_*.mp3
 GPT 5.5*.mp3
 GPT 5.5*.m4a
+
+# Additional local credentials
+.env.*
+!.env.example
+client_secret*.json
+token.json
+token-analytics.json
