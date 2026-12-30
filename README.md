@@ -1,4 +1,55 @@
-# claude-youtube-editor
+# AppEditVideo
+
+An MIT-licensed adaptation of [claude-youtube-editor](https://github.com/hassancs91/claude-youtube-editor), maintained by Ahmad Zaid for short-form video production, CPU-based rendering and lower-cost editing workflows.
+
+## AppEditVideo additions
+
+| Feature | Implementation |
+| --- | --- |
+| Sound effects | Freesound integration in `tools/gen_sfx.py` |
+| Optional sound effects | `--no-sfx` in `tools/mix_sfx.py` |
+| CPU rendering | FFmpeg libx264/libx265 instead of NVIDIA NVENC |
+| Local thumbnails | Pillow-based A/B/C variants in `tools/gen_thumbnail_local.py` |
+| Recording checks | `tools/setup_recording.py` |
+| Vertical video | HookQuestion, ProductSpec, StepNumber and VerdictCard templates |
+| Personal branding | `brand-zaid.md` |
+
+## Getting started
+
+Clone this adaptation:
+
+```bash
+git clone https://github.com/zaidprd/appeditvideo.git
+cd appeditvideo
+```
+
+Requirements: Python 3.10+, Node.js 18+, FFmpeg/FFprobe and Claude Code, as documented upstream. Service credentials depend on the workflow selected. CPU encoding and local thumbnails do not eliminate all external service requirements.
+
+See the inherited setup instructions below. Use the AppEditVideo clone command above instead of the upstream clone command.
+
+## Development priorities
+
+Proposed priorities (not completed features):
+
+- Document CPU rendering performance and supported environments.
+- Add automated tests for recording checks and local thumbnail generation.
+- Document Freesound authentication and per-asset license attribution.
+- Expand reusable vertical-video templates.
+- Improve installation and troubleshooting documentation.
+
+Contributions and reproducible bug reports are welcome through [GitHub Issues](https://github.com/zaidprd/appeditvideo/issues). Never include API keys, private recordings or credentials in reports.
+
+## Credits and license
+
+Original project by Hasan Aboul Hasan. AppEditVideo retains the original MIT license and copyright notice; see [LICENSE](LICENSE). Third-party media may have separate terms.
+
+---
+
+## Upstream documentation
+
+The following documentation describes the original project and its inherited workflow. Some service requirements and implementation details differ in this adaptation; see the additions above.
+
+### claude-youtube-editor
 
 **Record the talking head. [Claude Code](https://claude.com/claude-code) does the rest.**
 
