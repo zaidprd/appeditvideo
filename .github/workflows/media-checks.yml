@@ -17,6 +17,7 @@ jobs:
       - run: npm run gen
       - run: npx tsc --noEmit
       - run: npm audit --audit-level=high
+        if: always()
   ffmpeg:
     runs-on: ubuntu-latest
     steps:
