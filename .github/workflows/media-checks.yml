@@ -1,0 +1,44 @@
+name: Media and dependency checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  remotion:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: remotion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run gen
+      - run: npx tsc --noEmit
+      - run: npm audit --audit-level=high
+  ffmpeg:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: |
+          mkdir -p demo-output
+          ffmpeg -v error -f lavfi -i testsrc2=size=360x640:rate=30 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 6 -c:v libx264 -threads 2 -pix_fmt yuv420p -c:a aac demo-output/sample.mp4
+          python tools/setup_recording.py demo-output/sample.mp4
+          python -c "from pathlib import Path; from tools.make_proxy import encode_part; encode_part(Path('demo-output/sample.mp4'), Path('demo-output/proxy.mp4'))"
+          ffprobe -v error -show_streams demo-output/proxy.mp4
+          ffmpeg -v error -i demo-output/proxy.mp4 -frames:v 1 demo-output/preview.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-media-demo
+          path: demo-output/
+  python-dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pip-audit
+      - run: pip-audit -r requirements.txt
