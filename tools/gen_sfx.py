@@ -53,7 +53,6 @@ API_BASE = "https://freesound.org/apiv2"
 PREFERRED_LICENSE_ORDER = {
     "Creative Commons 0": 0,
     "Attribution": 1,
-    "Sampling+": 9,  # also-OK but unusual for SFX
 }
 
 
@@ -65,7 +64,7 @@ def load_env():
             line = line.strip()
             if not line or line.startswith("#") or "=" not in line:
                 continue
-            k, v = line.split("=", 1).strip() if False else line.split("=", 1)
+            k, v = line.split("=", 1)
             env[k.strip()] = v.strip().strip('"').strip("'")
     return {**env, **os.environ}
 
@@ -197,7 +196,8 @@ def rank_results(results: list[dict], target_dur: float) -> dict | None:
         lic_rank = PREFERRED_LICENSE_ORDER.get(r.get("license", ""), 99)
         dur_gap = abs(float(r.get("duration", 0)) - target_dur)
         return (lic_rank, dur_gap)
-    return sorted(results, key=score)[0]
+    allowed = [r for r in results if r.get("license") in PREFERRED_LICENSE_ORDER]
+    return min(allowed, key=score) if allowed else None
 
 
 def download_preview(url: str, dest: str) -> bool:
