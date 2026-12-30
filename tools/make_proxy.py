@@ -6,6 +6,7 @@ Writes: <project>/work/editor/proxy.mp4, waveform.png, manifest.json
 """
 
 import json
+import os
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -17,7 +18,7 @@ def encode_part(src: Path, out: Path) -> None:
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-i", str(src),
          "-map", "0:0", "-map", "0:1", "-vf", "scale=1280:-2,format=yuv420p",
-         "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+         "-c:v", "libx264", "-threads", str(max(1, int(os.getenv("APPEDITVIDEO_THREADS", "2")))), "-preset", "veryfast", "-crf", "23",
          "-c:a", "aac", "-b:a", "160k", str(out)],
         check=True,
     )
@@ -40,7 +41,7 @@ def main() -> None:
     by_id = {c["id"]: c for c in data["clips"]}
     parts = [(cid, project / by_id[cid]["file"], out_dir / f"part-{cid}.mp4") for cid in data["clip_order"]]
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=max(1, int(os.getenv("APPEDITVIDEO_WORKERS", "1")))) as pool:
         list(pool.map(lambda p: encode_part(p[1], p[2]), parts))
     print("parts encoded")
 
