@@ -2,9 +2,10 @@ name: Dependency repair candidate
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   repair:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -15,11 +16,19 @@ jobs:
         with:
           node-version: '22'
       - run: npm audit fix --package-lock-only
-        continue-on-error: true
       - run: npm ci
       - run: npm run gen
       - run: npx tsc --noEmit
       - run: npm audit --audit-level=high
+      - name: Save validated dependency updates
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Apply validated dependency security updates"
+            git push origin HEAD:main
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
